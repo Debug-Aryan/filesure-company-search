@@ -1,4 +1,4 @@
-import { RotateCcw } from 'lucide-react';
+import CustomDropdown from '../common/CustomDropdown.jsx';
 
 function SearchFilters({
   states = [],
@@ -12,68 +12,33 @@ function SearchFilters({
   const hasActiveFilters = selectedState !== '' || selectedStatus !== '';
 
   return (
-    <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
-      <div className="grid flex-1 grid-cols-1 gap-3 sm:grid-cols-2">
-        <div>
-          <label
-            htmlFor="state-filter-select"
-            className="block text-xs font-medium text-slate-600"
-          >
-            State
-          </label>
-          <select
-            id="state-filter-select"
-            value={selectedState}
-            onChange={(event) => onStateChange(event.target.value)}
-            className={`mt-1 w-full rounded-lg border bg-white px-3 py-2 text-sm text-slate-900 transition-colors hover:border-slate-400 focus:border-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-700/15 ${
-              selectedState
-                ? 'border-blue-300 bg-blue-50/40 font-medium'
-                : 'border-slate-300'
-            }`}
-          >
-            <option value="">All States</option>
-            {states.map((state) => (
-              <option key={state} value={state}>
-                {state}
-              </option>
-            ))}
-          </select>
-        </div>
+    <div className="flex flex-wrap items-center gap-2.5">
+      <CustomDropdown
+        id="state-filter-select"
+        label="State"
+        value={selectedState}
+        options={states}
+        placeholder="All States"
+        onChange={onStateChange}
+        minMenuWidth="min-w-[210px]"
+      />
 
-        <div>
-          <label
-            htmlFor="status-filter-select"
-            className="block text-xs font-medium text-slate-600"
-          >
-            Company Status
-          </label>
-          <select
-            id="status-filter-select"
-            value={selectedStatus}
-            onChange={(event) => onStatusChange(event.target.value)}
-            className={`mt-1 w-full rounded-lg border bg-white px-3 py-2 text-sm text-slate-900 transition-colors hover:border-slate-400 focus:border-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-700/15 ${
-              selectedStatus
-                ? 'border-blue-300 bg-blue-50/40 font-medium'
-                : 'border-slate-300'
-            }`}
-          >
-            <option value="">All Statuses</option>
-            {statuses.map((status) => (
-              <option key={status} value={status}>
-                {status}
-              </option>
-            ))}
-          </select>
-        </div>
-      </div>
+      <CustomDropdown
+        id="status-filter-select"
+        label="Company Status"
+        value={selectedStatus}
+        options={statuses}
+        placeholder="All Statuses"
+        onChange={onStatusChange}
+        minMenuWidth="min-w-[220px]"
+      />
 
       {hasActiveFilters && onClearFilters && (
         <button
           type="button"
           onClick={onClearFilters}
-          className="inline-flex h-[38px] shrink-0 items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50 hover:text-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-700"
+          className="ml-1 inline-flex items-center rounded-md px-2 py-1.5 text-sm font-medium text-[#157364] transition-colors hover:bg-[#edf6f4] hover:text-[#0f5c50] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#157364]"
         >
-          <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
           Clear filters
         </button>
       )}

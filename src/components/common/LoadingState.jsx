@@ -5,10 +5,10 @@ function LoadingState() {
     <section
       role="status"
       aria-live="polite"
-      className="flex flex-col items-center justify-center rounded-xl border border-slate-200 bg-white px-6 py-16 text-center"
+      className="flex flex-col items-center justify-center rounded-2xl border border-slate-200/90 bg-white px-6 py-16 text-center shadow-[0_1px_2px_rgba(15,23,42,0.03)]"
     >
       <Loader2
-        className="h-7 w-7 animate-spin text-blue-700"
+        className="h-7 w-7 animate-spin text-[#157364]"
         aria-hidden="true"
       />
       <h2 className="mt-4 text-sm font-semibold text-slate-900">

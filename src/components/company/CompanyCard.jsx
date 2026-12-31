@@ -1,10 +1,10 @@
 import {
-  AlertTriangle,
-  Ban,
+  ArrowRight,
+  Calendar,
   CheckCircle2,
-  CircleDot,
-  GitMerge,
   History,
+  IndianRupee,
+  MapPin,
 } from 'lucide-react';
 import {
   formatCurrencyINR,
@@ -14,122 +14,145 @@ import {
 
 const STATUS_STYLES = {
   Active: {
-    classes: 'bg-emerald-50 text-emerald-800 ring-emerald-600/20',
-    Icon: CheckCircle2,
+    classes: 'bg-[#e6f6ec] text-[#157347]',
+    dot: null,
   },
   Amalgamated: {
-    classes: 'bg-blue-50 text-blue-800 ring-blue-600/20',
-    Icon: GitMerge,
+    classes: 'bg-[#e7f1fe] text-[#1d5ec4]',
+    dot: 'bg-[#2b74e2]',
   },
   'Strike Off': {
-    classes: 'bg-rose-50 text-rose-800 ring-rose-600/20',
-    Icon: Ban,
+    classes: 'bg-[#fdeaea] text-[#b4232c]',
+    dot: 'bg-[#d93843]',
   },
   'Under Liquidation': {
-    classes: 'bg-amber-50 text-amber-900 ring-amber-600/25',
-    Icon: AlertTriangle,
+    classes: 'bg-[#fef3d6] text-[#9c6106]',
+    dot: 'bg-[#d9910e]',
   },
 };
 
-const MATCH_TONE_CLASSES = {
-  emerald: 'bg-emerald-50 text-emerald-800 ring-emerald-600/20',
-  blue: 'bg-blue-50 text-blue-800 ring-blue-600/20',
-  teal: 'bg-teal-50 text-teal-800 ring-teal-600/20',
-  amber: 'bg-amber-50 text-amber-900 ring-amber-600/25',
-  slate: 'bg-slate-100 text-slate-700 ring-slate-500/20',
-};
-
-function CompanyCard({ result }) {
+function CompanyCard({ result, onViewDetails }) {
   const { company, matchType, matchedField } = result;
   const statusMeta = STATUS_STYLES[company.status] ?? {
-    classes: 'bg-slate-100 text-slate-700 ring-slate-500/20',
-    Icon: CircleDot,
+    classes: 'bg-slate-100 text-slate-700',
+    dot: 'bg-slate-400',
   };
-  const StatusIcon = statusMeta.Icon;
 
   const matchInfo = getMatchDisplayInfo(matchType);
   const matchedPreviousName =
     matchedField === 'old_name' && Boolean(company.old_name);
 
   return (
-    <article className="rounded-xl border border-slate-200 bg-white p-5 transition-colors hover:border-slate-300">
+    <article className="rounded-xl border border-slate-200/90 bg-white px-5 py-4 shadow-[0_1px_2px_rgba(15,23,42,0.03)] transition-all hover:border-slate-300 hover:shadow-[0_6px_18px_-8px_rgba(15,23,42,0.1)]">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div className="min-w-0">
-          <h3 className="text-base font-semibold leading-snug text-slate-900 sm:text-lg">
-            {company.name}
-          </h3>
-          <p className="mt-1 font-mono text-xs font-medium tracking-wide text-slate-600 break-all sm:text-sm">
-            {company.company_number}
-          </p>
+        <div className="min-w-0 flex-1 space-y-2">
+          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
+            <h3 className="text-[15px] font-semibold leading-snug text-slate-900 sm:text-base">
+              {company.name}
+            </h3>
+            <span className="font-mono text-xs tracking-wide text-slate-500 break-all sm:text-[13px]">
+              {company.company_number}
+            </span>
+            <span
+              className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold tracking-wide uppercase ${statusMeta.classes}`}
+            >
+              {statusMeta.dot ? (
+                <span
+                  className={`h-1.5 w-1.5 rounded-full ${statusMeta.dot}`}
+                  aria-hidden="true"
+                />
+              ) : (
+                <CheckCircle2
+                  className="h-3 w-3 shrink-0"
+                  aria-hidden="true"
+                />
+              )}
+              {company.status}
+            </span>
+          </div>
+
+          <dl className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-xs text-slate-600 sm:text-[13px]">
+            <div className="inline-flex items-center gap-1.5">
+              <MapPin
+                className="h-3.5 w-3.5 shrink-0 text-slate-400"
+                aria-hidden="true"
+              />
+              <dt className="sr-only">State</dt>
+              <dd>{company.state}</dd>
+            </div>
+
+            <span className="text-slate-300" aria-hidden="true">
+              &bull;
+            </span>
+
+            <div className="inline-flex items-center gap-1.5">
+              <Calendar
+                className="h-3.5 w-3.5 shrink-0 text-slate-400"
+                aria-hidden="true"
+              />
+              <dt className="text-slate-500">Incorporated:</dt>
+              <dd className="tabular-nums text-slate-700">
+                {formatIncorporationDate(company.incorporated)}
+              </dd>
+            </div>
+
+            <span className="text-slate-300" aria-hidden="true">
+              &bull;
+            </span>
+
+            <div className="inline-flex items-center gap-1.5">
+              <span
+                className="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full border border-slate-300 text-slate-400"
+                aria-hidden="true"
+              >
+                <IndianRupee className="h-2.5 w-2.5" />
+              </span>
+              <dt className="text-slate-500">Paid-up Capital:</dt>
+              <dd className="tabular-nums text-slate-700">
+                {formatCurrencyINR(company.paid_up_capital_inr)}
+              </dd>
+            </div>
+          </dl>
         </div>
 
-        <div className="flex shrink-0 flex-wrap items-center gap-2 sm:justify-end">
-          <span
-            className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-semibold ring-1 ring-inset ${statusMeta.classes}`}
-          >
-            <StatusIcon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-            {company.status}
-          </span>
+        <div className="flex shrink-0 flex-wrap items-center gap-3 sm:self-center">
+          {matchInfo &&
+            (!matchedPreviousName || matchType === 'fuzzy-previous-name') && (
+              <span className="inline-flex items-center rounded-md border border-slate-200/80 bg-slate-100/90 px-2.5 py-1 text-xs font-medium text-slate-600">
+                {matchInfo.label}
+              </span>
+            )}
+
+          {onViewDetails && (
+            <button
+              type="button"
+              onClick={() => onViewDetails(result)}
+              className="group inline-flex items-center gap-1 rounded-md px-1 py-0.5 text-xs font-medium whitespace-nowrap text-[#157364] transition-colors hover:text-[#0f5c50] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#157364] sm:text-[13px]"
+            >
+              View details
+              <ArrowRight
+                className="h-3.5 w-3.5 transition-transform duration-150 group-hover:translate-x-0.5"
+                aria-hidden="true"
+              />
+            </button>
+          )}
         </div>
       </div>
 
       {matchedPreviousName && (
-        <div className="mt-3 flex items-start gap-2 rounded-lg border border-teal-200/80 bg-teal-50/70 px-3 py-2 text-sm text-teal-900">
+        <div className="mt-3 flex items-center gap-2 rounded-lg border border-[#d4e9e4] bg-[#edf6f4] px-3.5 py-2 text-xs text-[#115e51] sm:text-[13px]">
           <History
-            className="mt-0.5 h-4 w-4 shrink-0 text-teal-700"
+            className="h-3.5 w-3.5 shrink-0 text-[#157364]"
             aria-hidden="true"
           />
           <p className="min-w-0">
-            <span className="font-semibold">Matched previous name:</span>{' '}
-            <span className="break-words">{company.old_name}</span>
+            <span className="font-normal">Matched previous name:</span>{' '}
+            <span className="font-semibold break-words">
+              {company.old_name}
+            </span>
           </p>
         </div>
       )}
-
-      {matchInfo && !matchedPreviousName && (
-        <div className="mt-3">
-          <span
-            className={`inline-flex items-center rounded-md px-2 py-0.5 text-xs font-medium ring-1 ring-inset ${
-              MATCH_TONE_CLASSES[matchInfo.tone] ?? MATCH_TONE_CLASSES.slate
-            }`}
-          >
-            {matchInfo.label}
-          </span>
-        </div>
-      )}
-
-      {matchInfo && matchedPreviousName && matchType === 'fuzzy-previous-name' && (
-        <div className="mt-2">
-          <span
-            className={`inline-flex items-center rounded-md px-2 py-0.5 text-xs font-medium ring-1 ring-inset ${MATCH_TONE_CLASSES.amber}`}
-          >
-            {matchInfo.label}
-          </span>
-        </div>
-      )}
-
-      <dl className="mt-4 grid grid-cols-1 gap-3 border-t border-slate-100 pt-3.5 sm:grid-cols-3">
-        <div>
-          <dt className="text-xs font-medium text-slate-500">State</dt>
-          <dd className="mt-0.5 text-sm font-medium text-slate-900">
-            {company.state}
-          </dd>
-        </div>
-        <div>
-          <dt className="text-xs font-medium text-slate-500">Incorporated</dt>
-          <dd className="mt-0.5 text-sm font-medium tabular-nums text-slate-900">
-            {formatIncorporationDate(company.incorporated)}
-          </dd>
-        </div>
-        <div>
-          <dt className="text-xs font-medium text-slate-500">
-            Paid-up Capital
-          </dt>
-          <dd className="mt-0.5 text-sm font-medium tabular-nums text-slate-900">
-            {formatCurrencyINR(company.paid_up_capital_inr)}
-          </dd>
-        </div>
-      </dl>
     </article>
   );
 }
