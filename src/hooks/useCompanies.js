@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { EMPTY_STATS, loadCompanies } from '../services/companyService.js';
 
 export function useCompanies() {
@@ -7,6 +7,13 @@ export function useCompanies() {
   const [error, setError] = useState(null);
   const [stats, setStats] = useState(EMPTY_STATS);
   const [validationErrors, setValidationErrors] = useState([]);
+  const [reloadCount, setReloadCount] = useState(0);
+
+  const retry = useCallback(() => {
+    setLoading(true);
+    setError(null);
+    setReloadCount((count) => count + 1);
+  }, []);
 
   useEffect(() => {
     let isMounted = true;
@@ -40,7 +47,7 @@ export function useCompanies() {
     return () => {
       isMounted = false;
     };
-  }, []);
+  }, [reloadCount]);
 
   return {
     companies,
@@ -48,5 +55,6 @@ export function useCompanies() {
     error,
     stats,
     validationErrors,
+    retry,
   };
 }
