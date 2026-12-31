@@ -1,46 +1,43 @@
 import {
   AlertCircle,
-  AlertTriangle,
   Building2,
-  CheckCircle2,
-  Database,
   Loader2,
+  Search,
+  X,
 } from 'lucide-react';
 import { useCompanies } from './hooks/useCompanies.js';
+import { useCompanySearch } from './hooks/useCompanySearch.js';
 
-const currencyFormatter = new Intl.NumberFormat('en-IN', {
-  style: 'currency',
-  currency: 'INR',
-  maximumFractionDigits: 0,
-});
+const MAX_DISPLAYED_RESULTS = 100;
 
-function StatCard({ label, value, tone = 'default' }) {
-  const valueToneClass = {
-    default: 'text-slate-900',
-    success: 'text-emerald-700',
-    danger: 'text-rose-700',
-  }[tone];
+const MATCH_BADGE_STYLES = {
+  'exact-company-number': 'bg-indigo-50 text-indigo-700 ring-indigo-600/20',
+  'partial-company-number': 'bg-slate-100 text-slate-700 ring-slate-500/20',
+  'exact-current-name': 'bg-emerald-50 text-emerald-700 ring-emerald-600/20',
+  'exact-previous-name': 'bg-teal-50 text-teal-700 ring-teal-600/20',
+  'prefix-current-name': 'bg-blue-50 text-blue-700 ring-blue-600/20',
+  'prefix-previous-name': 'bg-cyan-50 text-cyan-700 ring-cyan-600/20',
+  'substring-current-name': 'bg-sky-50 text-sky-700 ring-sky-600/20',
+  'substring-previous-name': 'bg-sky-50 text-sky-700 ring-sky-600/20',
+  'fuzzy-current-name': 'bg-amber-50 text-amber-800 ring-amber-600/20',
+  'fuzzy-previous-name': 'bg-orange-50 text-orange-800 ring-orange-600/20',
+};
 
-  return (
-    <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
-      <p className="text-sm font-medium text-slate-500">{label}</p>
-      <p className={`mt-2 text-2xl font-semibold tracking-tight ${valueToneClass}`}>
-        {value.toLocaleString('en-IN')}
-      </p>
-    </div>
-  );
+function isFuzzyMatch(matchType) {
+  return matchType.startsWith('fuzzy-');
 }
 
 function App() {
-  const { companies, loading, error, stats, validationErrors } = useCompanies();
+  const { companies, loading, error } = useCompanies();
+  const { query, setQuery, results, searchCount, clearSearch } =
+    useCompanySearch(companies);
 
-  const distinctStates = new Set(companies.map((company) => company.state)).size;
-  const distinctStatuses = new Set(companies.map((company) => company.status)).size;
-  const previewCompanies = companies.slice(0, 5);
+  const hasQuery = query.trim().length > 0;
+  const visibleResults = results.slice(0, MAX_DISPLAYED_RESULTS);
 
   return (
     <main className="min-h-screen bg-slate-50 px-4 py-10 text-slate-900 sm:px-6 lg:px-8">
-      <div className="mx-auto max-w-6xl space-y-6">
+      <div className="mx-auto max-w-5xl space-y-6">
         <header className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-6 shadow-xs sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-4">
             <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-600 ring-1 ring-inset ring-blue-600/15">
@@ -55,9 +52,8 @@ function App() {
               </p>
             </div>
           </div>
-          <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1 text-xs font-medium text-slate-700 ring-1 ring-inset ring-slate-200">
-            <Database className="h-3.5 w-3.5" aria-hidden="true" />
-            Phase 2 Diagnostics
+          <span className="inline-flex w-fit items-center rounded-full bg-slate-100 px-3 py-1 text-xs font-medium text-slate-700 ring-1 ring-inset ring-slate-200">
+            Phase 3 Search Engine Harness
           </span>
         </header>
 
@@ -67,11 +63,8 @@ function App() {
               className="h-8 w-8 animate-spin text-blue-600"
               aria-hidden="true"
             />
-            <h2 className="mt-4 text-base font-semibold text-slate-900">
-              Loading company dataset
-            </h2>
-            <p className="mt-1 text-sm text-slate-600">
-              Fetching and validating records from <code>/companies.csv</code>...
+            <p className="mt-4 text-sm font-medium text-slate-700">
+              Loading company dataset...
             </p>
           </section>
         )}
@@ -79,183 +72,160 @@ function App() {
         {!loading && error && (
           <section
             role="alert"
-            className="rounded-2xl border border-rose-200 bg-rose-50 p-6 text-rose-900 shadow-xs"
+            className="flex items-start gap-3 rounded-2xl border border-rose-200 bg-rose-50 p-6 text-rose-900 shadow-xs"
           >
-            <div className="flex items-start gap-3">
-              <AlertCircle
-                className="mt-0.5 h-5 w-5 shrink-0 text-rose-600"
-                aria-hidden="true"
-              />
-              <div>
-                <h2 className="text-base font-semibold">
-                  Dataset could not be loaded
-                </h2>
-                <p className="mt-1 text-sm text-rose-800">{error}</p>
-                <p className="mt-2 text-xs text-rose-700">
-                  Ensure <code>public/companies.csv</code> is present and contains
-                  the seven required columns.
-                </p>
-              </div>
+            <AlertCircle
+              className="mt-0.5 h-5 w-5 shrink-0 text-rose-600"
+              aria-hidden="true"
+            />
+            <div>
+              <h2 className="text-base font-semibold">
+                Dataset could not be loaded
+              </h2>
+              <p className="mt-1 text-sm text-rose-800">{error}</p>
             </div>
           </section>
         )}
 
         {!loading && !error && (
           <>
-            <section
-              className={`flex items-center gap-3 rounded-xl border px-4 py-3 text-sm font-medium ${
-                validationErrors.length === 0
-                  ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
-                  : 'border-amber-200 bg-amber-50 text-amber-800'
-              }`}
-            >
-              {validationErrors.length === 0 ? (
-                <CheckCircle2
-                  className="h-5 w-5 shrink-0 text-emerald-600"
+            <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
+              <label
+                htmlFor="company-search-input"
+                className="block text-sm font-medium text-slate-700"
+              >
+                Search by company name, previous name, or company number
+              </label>
+              <div className="relative mt-2">
+                <Search
+                  className="pointer-events-none absolute top-1/2 left-3.5 h-5 w-5 -translate-y-1/2 text-slate-400"
                   aria-hidden="true"
                 />
-              ) : (
-                <AlertTriangle
-                  className="h-5 w-5 shrink-0 text-amber-600"
-                  aria-hidden="true"
+                <input
+                  id="company-search-input"
+                  type="text"
+                  value={query}
+                  onChange={(event) => setQuery(event.target.value)}
+                  placeholder="Try: Bluepeak, Everline Foods, Chandka, or U91543WB1991PTC100411"
+                  className="w-full rounded-xl border border-slate-300 bg-white py-3 pr-10 pl-11 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
                 />
-              )}
-              <span>
-                {validationErrors.length === 0
-                  ? `Dataset loaded successfully: all ${stats.validRecords.toLocaleString('en-IN')} records passed validation.`
-                  : `Dataset loaded with ${stats.rejectedRecords.toLocaleString('en-IN')} rejected record(s). Review diagnostics below.`}
-              </span>
+                {query && (
+                  <button
+                    type="button"
+                    onClick={clearSearch}
+                    aria-label="Clear search"
+                    className="absolute top-1/2 right-2.5 -translate-y-1/2 rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+                  >
+                    <X className="h-4 w-4" aria-hidden="true" />
+                  </button>
+                )}
+              </div>
+
+              <dl className="mt-4 grid grid-cols-1 gap-3 text-sm sm:grid-cols-3">
+                <div className="rounded-lg bg-slate-50 px-3.5 py-2.5 ring-1 ring-inset ring-slate-200">
+                  <dt className="text-xs font-medium text-slate-500">
+                    Total Companies
+                  </dt>
+                  <dd className="mt-0.5 font-semibold text-slate-900">
+                    {companies.length.toLocaleString('en-IN')}
+                  </dd>
+                </div>
+                <div className="rounded-lg bg-slate-50 px-3.5 py-2.5 ring-1 ring-inset ring-slate-200">
+                  <dt className="text-xs font-medium text-slate-500">
+                    Current Query
+                  </dt>
+                  <dd className="mt-0.5 truncate font-mono text-xs text-slate-800">
+                    {hasQuery ? query : '—'}
+                  </dd>
+                </div>
+                <div className="rounded-lg bg-slate-50 px-3.5 py-2.5 ring-1 ring-inset ring-slate-200">
+                  <dt className="text-xs font-medium text-slate-500">
+                    Matching Records
+                  </dt>
+                  <dd className="mt-0.5 font-semibold text-slate-900">
+                    {searchCount.toLocaleString('en-IN')}
+                  </dd>
+                </div>
+              </dl>
             </section>
 
-            <section
-              aria-label="Dataset summary statistics"
-              className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3"
-            >
-              <StatCard label="Total CSV Records" value={stats.totalRows} />
-              <StatCard
-                label="Valid Records"
-                value={stats.validRecords}
-                tone="success"
-              />
-              <StatCard
-                label="Rejected Records"
-                value={stats.rejectedRecords}
-                tone={stats.rejectedRecords > 0 ? 'danger' : 'default'}
-              />
-              <StatCard
-                label="Records With Previous Names"
-                value={stats.recordsWithOldNames}
-              />
-              <StatCard label="Distinct States" value={distinctStates} />
-              <StatCard label="Distinct Statuses" value={distinctStatuses} />
-            </section>
-
-            {validationErrors.length > 0 && (
-              <section className="overflow-hidden rounded-2xl border border-amber-200 bg-white shadow-xs">
-                <div className="border-b border-amber-200 bg-amber-50 px-6 py-4">
-                  <h2 className="text-base font-semibold text-amber-900">
-                    Validation Errors ({validationErrors.length})
-                  </h2>
-                  <p className="mt-0.5 text-sm text-amber-800">
-                    Records that failed validation and were excluded from the
-                    valid dataset.
-                  </p>
-                </div>
-                <div className="overflow-x-auto">
-                  <table className="min-w-full divide-y divide-slate-200 text-left text-sm">
-                    <thead className="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
-                      <tr>
-                        <th className="px-6 py-3">CSV Row</th>
-                        <th className="px-6 py-3">Company Number</th>
-                        <th className="px-6 py-3">Reason</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-100 bg-white">
-                      {validationErrors.map((item, idx) => (
-                        <tr key={`${item.row}-${item.company_number ?? idx}`}>
-                          <td className="whitespace-nowrap px-6 py-3 font-mono text-xs text-slate-700">
-                            {item.row}
-                          </td>
-                          <td className="whitespace-nowrap px-6 py-3 font-mono text-xs text-slate-700">
-                            {item.company_number ?? '—'}
-                          </td>
-                          <td className="px-6 py-3 text-slate-700">
-                            {item.reason}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
+            {!hasQuery && (
+              <section className="rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-12 text-center text-sm text-slate-500">
+                Enter a company name, previous name, or company number above to
+                inspect search results and match metadata.
               </section>
             )}
 
-            <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
-              <div className="border-b border-slate-200 px-6 py-4">
-                <h2 className="text-base font-semibold text-slate-900">
-                  First Five Valid Records
-                </h2>
-                <p className="mt-0.5 text-sm text-slate-500">
-                  Temporary developer preview confirming parsed and normalized
-                  fields.
-                </p>
-              </div>
-              <div className="overflow-x-auto">
-                <table className="min-w-full divide-y divide-slate-200 text-left text-sm">
-                  <thead className="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
-                    <tr>
-                      <th className="whitespace-nowrap px-4 py-3">
-                        Company Number
-                      </th>
-                      <th className="whitespace-nowrap px-4 py-3">Name</th>
-                      <th className="whitespace-nowrap px-4 py-3">
-                        Previous Name
-                      </th>
-                      <th className="whitespace-nowrap px-4 py-3">State</th>
-                      <th className="whitespace-nowrap px-4 py-3">
-                        Incorporated
-                      </th>
-                      <th className="whitespace-nowrap px-4 py-3">Status</th>
-                      <th className="whitespace-nowrap px-4 py-3 text-right">
-                        Paid-up Capital
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100 bg-white">
-                    {previewCompanies.map((company) => (
-                      <tr
+            {hasQuery && searchCount === 0 && (
+              <section className="rounded-2xl border border-slate-200 bg-white px-6 py-12 text-center text-sm text-slate-600 shadow-xs">
+                No companies matched <span className="font-mono">{query}</span>.
+              </section>
+            )}
+
+            {hasQuery && searchCount > 0 && (
+              <section className="space-y-3">
+                {searchCount > MAX_DISPLAYED_RESULTS && (
+                  <p className="text-xs text-slate-500">
+                    Showing the top {MAX_DISPLAYED_RESULTS} of{' '}
+                    {searchCount.toLocaleString('en-IN')} matching records.
+                  </p>
+                )}
+
+                <ul className="space-y-3">
+                  {visibleResults.map((result) => {
+                    const { company, matchType, matchedField, score } = result;
+                    const fuzzy = isFuzzyMatch(matchType);
+                    const badgeStyle =
+                      MATCH_BADGE_STYLES[matchType] ??
+                      'bg-slate-100 text-slate-700 ring-slate-500/20';
+
+                    return (
+                      <li
                         key={company.company_number}
-                        className="hover:bg-slate-50/80"
+                        className={`rounded-xl border bg-white p-4 shadow-xs ${
+                          fuzzy ? 'border-amber-200' : 'border-slate-200'
+                        }`}
                       >
-                        <td className="whitespace-nowrap px-4 py-3 font-mono text-xs text-slate-700">
-                          {company.company_number}
-                        </td>
-                        <td className="px-4 py-3 font-medium text-slate-900">
-                          {company.name}
-                        </td>
-                        <td className="px-4 py-3 text-slate-600">
-                          {company.old_name ?? '—'}
-                        </td>
-                        <td className="whitespace-nowrap px-4 py-3 text-slate-700">
-                          {company.state}
-                        </td>
-                        <td className="whitespace-nowrap px-4 py-3 font-mono text-xs text-slate-700">
-                          {company.incorporated}
-                        </td>
-                        <td className="whitespace-nowrap px-4 py-3">
-                          <span className="inline-flex items-center rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-700">
-                            {company.status}
-                          </span>
-                        </td>
-                        <td className="whitespace-nowrap px-4 py-3 text-right font-mono text-xs text-slate-700">
-                          {currencyFormatter.format(company.paid_up_capital_inr)}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </section>
+                        <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+                          <div className="min-w-0">
+                            <h2 className="text-base font-semibold text-slate-900">
+                              {company.name}
+                            </h2>
+                            <p className="mt-0.5 font-mono text-xs text-slate-600">
+                              {company.company_number}
+                            </p>
+                            {company.old_name && (
+                              <p className="mt-1 text-sm text-slate-600">
+                                Formerly:{' '}
+                                <span className="font-medium text-slate-700">
+                                  {company.old_name}
+                                </span>
+                              </p>
+                            )}
+                          </div>
+
+                          <div className="flex flex-wrap items-center gap-2 sm:justify-end">
+                            <span
+                              className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ring-inset ${badgeStyle}`}
+                            >
+                              {matchType}
+                            </span>
+                            <span className="inline-flex items-center rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-700">
+                              field: {matchedField}
+                            </span>
+                            <span className="inline-flex items-center rounded-full bg-slate-100 px-2.5 py-0.5 font-mono text-xs text-slate-700">
+                              {fuzzy
+                                ? `Fuse score: ${score.toFixed(4)}`
+                                : 'Direct match'}
+                            </span>
+                          </div>
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </section>
+            )}
           </>
         )}
       </div>
